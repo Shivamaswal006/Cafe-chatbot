@@ -1,4 +1,5 @@
 import base64
+import json
 import uuid
 import streamlit as st
 from google import genai
@@ -23,10 +24,37 @@ DEFAULT_SYSTEM_PROMPT = """You are a sharp, friendly, and practical AI assistant
 
 st.set_page_config(page_title="Gemini Chatbot", page_icon="🤖")
 
+_browser_storage = st.components.v2.component(
+    "browser_local_storage",
+    js="""
+    export default function ({ data, setStateValue }) {
+        const KEY = "gemini_chatbot_chats_v1";
+        if (!data) return;
+        if (data.action === "load") {
+            if (!window.__geminiLsLoaded) {
+                window.__geminiLsLoaded = true;
+                let raw = "";
+                try {
+                    raw = localStorage.getItem(KEY) || "";
+                } catch (e) {}
+                setStateValue("payload", raw || "__EMPTY__");
+            }
+        } else if (data.action === "save") {
+            try {
+                localStorage.setItem(KEY, data.json || "");
+            } catch (e) {}
+        }
+    }
+    """,
+)
+
 def hex_to_rgba(hex_color, alpha):
     h = hex_color.lstrip("#")
     r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
     return f"rgba({r}, {g}, {b}, {alpha})"
+
+if "storage_loaded" not in st.session_state:
+    st.session_state.storage_loaded = False
 
 if "chats" not in st.session_state:
     cid = str(uuid.uuid4())[:8]
@@ -36,6 +64,44 @@ if "chats" not in st.session_state:
     st.session_state.current_chat_id = cid
 elif "current_chat_id" not in st.session_state:
     st.session_state.current_chat_id = next(iter(st.session_state.chats))
+
+# --- Load from or save to this user's own browser localStorage ---
+if not st.session_state.storage_loaded:
+    ls_res = _browser_storage(
+        key="browser_ls",
+        data={"action": "load"},
+        on_payload_change=lambda: None,
+    )
+    raw_payload = getattr(ls_res, "payload", None)
+    if raw_payload is not None:
+        if raw_payload and raw_payload != "__EMPTY__":
+            try:
+                saved = json.loads(raw_payload)
+                if isinstance(saved, dict) and saved.get("chats"):
+                    st.session_state.chats = saved["chats"]
+                    saved_cid = saved.get("current_chat_id")
+                    if saved_cid in st.session_state.chats:
+                        st.session_state.current_chat_id = saved_cid
+                    else:
+                        st.session_state.current_chat_id = next(iter(st.session_state.chats))
+            except Exception:
+                pass
+        st.session_state.storage_loaded = True
+else:
+    _browser_storage(
+        key="browser_ls",
+        data={
+            "action": "save",
+            "json": json.dumps(
+                {
+                    "chats": st.session_state.chats,
+                    "current_chat_id": st.session_state.current_chat_id,
+                },
+                ensure_ascii=False,
+            ),
+        },
+        on_payload_change=lambda: None,
+    )
 
 with st.sidebar:
     if st.button("➕ New Chat", width="stretch"):
@@ -52,7 +118,7 @@ with st.sidebar:
             "Custom Gemini API Key (optional)",
             value="",
             type="password",
-            placeholder="Using saved server key" if SECRET_API_KEY else "Paste your AIza... key here",
+            placeholder="Using saved server key" if SECRET_API_KEY else "Paste your key here",
         )
         model_choice = st.selectbox(
             "Model",
