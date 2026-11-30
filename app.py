@@ -1,6 +1,4 @@
 import base64
-import json
-import os
 import uuid
 import streamlit as st
 from google import genai
@@ -23,22 +21,7 @@ DEFAULT_SYSTEM_PROMPT = """You are a sharp, friendly, and practical AI assistant
 - Never guess or invent facts, links, or code behavior. If you are unsure or lack current/live information, say so plainly.
 - If a request is vague, briefly state your assumption or ask 1–2 short clarifying questions instead of guessing blindly."""
 
-HISTORY_FILE = "chats.json"
-
 st.set_page_config(page_title="Gemini Chatbot", page_icon="🤖")
-
-def load_chats():
-    if os.path.exists(HISTORY_FILE):
-        try:
-            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return {}
-    return {}
-
-def save_chats(chats):
-    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
-        json.dump(chats, f, ensure_ascii=False, indent=2)
 
 def hex_to_rgba(hex_color, alpha):
     h = hex_color.lstrip("#")
@@ -46,15 +29,13 @@ def hex_to_rgba(hex_color, alpha):
     return f"rgba({r}, {g}, {b}, {alpha})"
 
 if "chats" not in st.session_state:
-    st.session_state.chats = load_chats()
-
-if "current_chat_id" not in st.session_state:
-    if st.session_state.chats:
-        st.session_state.current_chat_id = next(iter(st.session_state.chats))
-    else:
-        cid = str(uuid.uuid4())[:8]
-        st.session_state.chats[cid] = {"title": "New Chat", "messages": [], "last_id": None}
-        st.session_state.current_chat_id = cid
+    cid = str(uuid.uuid4())[:8]
+    st.session_state.chats = {
+        cid: {"title": "New Chat", "messages": [], "last_id": None}
+    }
+    st.session_state.current_chat_id = cid
+elif "current_chat_id" not in st.session_state:
+    st.session_state.current_chat_id = next(iter(st.session_state.chats))
 
 with st.sidebar:
     if st.button("➕ New Chat", width="stretch"):
@@ -64,7 +45,6 @@ with st.sidebar:
             **st.session_state.chats,
         }
         st.session_state.current_chat_id = cid
-        save_chats(st.session_state.chats)
         st.rerun()
 
     with st.expander("⚙️ Model, Key & Prompt", expanded=not bool(SECRET_API_KEY)):
@@ -153,7 +133,6 @@ with st.sidebar:
                 st.session_state.current_chat_id = new_cid
             elif is_active:
                 st.session_state.current_chat_id = next(iter(st.session_state.chats))
-            save_chats(st.session_state.chats)
             st.rerun()
 
     st.divider()
@@ -163,7 +142,6 @@ with st.sidebar:
             new_cid: {"title": "New Chat", "messages": [], "last_id": None}
         }
         st.session_state.current_chat_id = new_cid
-        save_chats(st.session_state.chats)
         st.rerun()
 
 active_api_key = custom_api_key.strip() or SECRET_API_KEY
@@ -298,7 +276,6 @@ if prompt := st.chat_input("Ask me anything..."):
                 stream = client.interactions.create(**kwargs)
                 reply = st.write_stream(stream_reply(stream, current_chat)) or "No response generated."
                 current_chat["messages"].append({"role": "assistant", "content": reply})
-                save_chats(st.session_state.chats)
                 should_rerun = True
             except Exception as e:
                 st.error(f"Error: {e}")
