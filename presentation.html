@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solstice Brew Café — AI Fundamentals & Sustainability</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #0e0805;
+      --border: rgba(245, 158, 11, 0.26);
+      --border-bright: rgba(251, 191, 36, 0.58);
+      --gold: #f59e0b;
+      --gold-light: #fde68a;
+      --mint: #34d399;
+      --rose: #fb7185;
+      --cream: #fdf6ec;
+      --muted: rgba(253, 246, 236, 0.78);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: var(--cream);
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* High-Res Café Background + Warm Gradient */
+    .bg-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image:
+        linear-gradient(135deg, rgba(14, 8, 5, 0.88) 0%, rgba(36, 20, 12, 0.74) 50%, rgba(10, 6, 4, 0.92) 100%),
+        url("https://images.unsplash.com/photo-1759282336232-140500b6a877?fm=jpg&q=80&w=1920&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D");
+      background-size: cover;
+      background-position: center;
+      transform: scale(1.03);
+    }
+
+    #bokehCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Top Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3.5px;
+      background: rgba(255, 255, 255, 0.08);
+      z-index: 50;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, #d97706, #fbbf24, #fde68a);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.75);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Top Floating Header */
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 24px;
+      right: 24px;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .hud-brand, .hud-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(18, 11, 8, 0.74);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 10px var(--mint);
+      animation: pulse 2.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.6; }
+    }
+    .icon-btn {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: var(--gold-light);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+    .icon-btn:hover {
+      background: rgba(245, 158, 11, 0.28);
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+    .icon-btn.active {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #1a0f07;
+      border-color: #fcd34d;
+    }
+
+    /* Slides */
+    .deck {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+    }
+    .slide {
+      position: absolute;
+      inset: 58px 24px 72px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(22px) scale(0.985);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(245, 158, 11, 0.35) transparent;
+    }
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    .slide-inner {
+      width: 100%;
+      max-width: 1140px;
+      margin: auto;
+      padding: 10px 8px;
+    }
+
+    /* Typography */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.30);
+      margin-bottom: 12px;
+    }
+    h1, h2, h3 {
+      font-family: 'Playfair Display', Georgia, serif;
+      margin: 0;
+    }
+    .slide-title {
+      font-size: clamp(28px, 3.3vw, 44px);
+      line-height: 1.12;
+      margin-bottom: 8px;
+      background: linear-gradient(95deg, #fffbeb 0%, #fde68a 58%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .slide-lead {
+      font-size: clamp(14.5px, 1.35vw, 17px);
+      color: var(--muted);
+      margin: 0 0 20px 0;
+      max-width: 820px;
+      line-height: 1.55;
+    }
+
+    /* Cards & Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+    .card {
+      background: linear-gradient(155deg, rgba(28, 18, 13, 0.84), rgba(14, 9, 6, 0.84));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 237, 213, 0.08);
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .card:hover {
+      border-color: var(--border-bright);
+      transform: translateY(-3px);
+    }
+    .card h3 {
+      font-size: 20px;
+      color: var(--gold-light);
+      margin-bottom: 8px;
+    }
+    .card p, .card li {
+      font-size: 14.2px;
+      line-height: 1.58;
+      color: rgba(253, 246, 236, 0.90);
+    }
+    .card ul {
+      margin: 8px 0 0 0;
+      padding-left: 18px;
+    }
+    .card li { margin-bottom: 7px; }
+
+    .badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--gold-light);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+    }
+    .badge.mint {
+      background: rgba(52, 211, 153, 0.14);
+      color: #a7f3d0;
+      border-color: rgba(52, 211, 153, 0.36);
+    }
+    .badge.rose {
+      background: rgba(251, 113, 133, 0.14);
+      color: #fecdd3;
+      border-color: rgba(251, 113, 133, 0.36);
+    }
+
+    /* Slide 1: 3D Parallax Hero Card */
+    .hero-stage {
+      position: relative;
+      border-radius: 26px;
+      padding: 38px 42px;
+      overflow: hidden;
+      border: 1px solid rgba(251, 191, 36, 0.36);
+      background: linear-gradient(125deg, rgba(30, 18, 11, 0.88) 0%, rgba(16, 10, 7, 0.90) 60%, rgba(48, 26, 13, 0.84) 100%);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 243, 214, 0.14);
+      backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+    }
+    .p-layer {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .hero-main-title {
+      font-size: clamp(36px, 4.8vw, 62px);
+      line-height: 1.05;
+      margin: 10px 0 12px 0;
+      background: linear-gradient(95deg, #fffbeb 0%, #fde68a 52%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-orb {
+      flex-shrink: 0;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(245, 158, 11, 0.28), rgba(18, 11, 8, 0.88) 74%);
+      border: 1.5px solid rgba(251, 191, 36, 0.42);
+      box-shadow: 0 0 55px rgba(245, 158, 11, 0.24), inset 0 0 28px rgba(251, 191, 36, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .steam {
+      position: absolute;
+      top: 26px;
+      width: 11px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(254, 243, 199, 0.6), transparent 70%);
+      filter: blur(4px);
+      animation: steamRise 3s ease-in-out infinite;
+    }
+    .steam.s1 { left: 76px; animation-delay: 0s; }
+    .steam.s2 { left: 99px; animation-delay: 0.9s; }
+    .steam.s3 { left: 122px; animation-delay: 1.7s; }
+    @keyframes steamRise {
+      0% { transform: translateY(12px) scaleX(0.8); opacity: 0; }
+      45% { opacity: 0.75; }
+      100% { transform: translateY(-28px) scaleX(1.4); opacity: 0; }
+    }
+    .team-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .btn-gold {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #1a0f07;
+      font-weight: 800;
+      font-size: 13.5px;
+      text-decoration: none;
+      border: 1px solid #fcd34d;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.32);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.48);
+    }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(28, 18, 13, 0.75);
+      color: var(--cream);
+      font-weight: 700;
+      font-size: 13.5px;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+    .btn-ghost:hover {
+      border-color: var(--gold);
+      background: rgba(45, 29, 20, 0.9);
+    }
+
+    /* Interactive Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(24, 15, 10, 0.78);
+      border: 1px solid var(--border);
+      color: var(--cream);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+    .tab-pill:hover { border-color: var(--gold); }
+    .tab-pill.active {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #1a0f07;
+      border-color: #fcd34d;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+    }
+
+    /* Menu Showcase (Slide 3) */
+    .menu-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(245, 158, 11, 0.20);
+      font-size: 13.5px;
+    }
+    .menu-line:last-child { border-bottom: none; }
+    .price { color: var(--gold-light); font-weight: 800; }
+
+    /* Interactive Mini Kiosk (Slide 6) */
+    .kiosk-split {
+      display: grid;
+      grid-template-columns: 1.2fr 0.95fr;
+      gap: 16px;
+    }
+    .mini-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 247, 237, 0.04);
+      border: 1px solid rgba(245, 158, 11, 0.20);
+      margin-bottom: 9px;
+    }
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--gold-light);
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .qty-btn:hover { background: var(--gold); color: #1a0f07; }
+
+    /* Interactive Conversation Simulator (Slide 7) */
+    .chat-sim-box {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(12, 8, 5, 0.78);
+      border: 1px solid var(--border);
+      margin-top: 10px;
+    }
+    .sim-bubble {
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+    .sim-user {
+      background: rgba(146, 64, 14, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.30);
+    }
+    .sim-bot {
+      background: rgba(35, 23, 17, 0.88);
+      border: 1px solid rgba(245, 158, 11, 0.24);
+    }
+
+    /* Live Iframe Slide 9 */
+    .embed-frame {
+      width: 100%;
+      height: 410px;
+      border: 1px solid var(--border-bright);
+      border-radius: 16px;
+      background: #140d09;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Viva Q&A Accordion */
+    .qa-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(24, 15, 10, 0.80);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .qa-q {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--gold-light);
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      font-family: inherit;
+    }
+    .qa-a {
+      display: none;
+      padding: 0 16px 14px 16px;
+      font-size: 13.8px;
+      line-height: 1.55;
+      color: rgba(253, 246, 236, 0.90);
+    }
+    .qa-item.open .qa-a { display: block; }
+
+    /* Bottom Navigation Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(18, 11, 8, 0.82);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .slide-counter {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold-light);
+      min-width: 58px;
+      text-align: center;
+    }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      position: fixed;
+      right: 24px;
+      bottom: 72px;
+      width: min(440px, calc(100vw - 48px));
+      z-index: 45;
+      background: rgba(16, 10, 7, 0.95);
+      border: 1px solid var(--border-bright);
+      border-radius: 16px;
+      padding: 16px 18px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+    .notes-drawer.open { display: block; }
+
+    /* Slide Grid Overview Modal */
+    .grid-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(10, 6, 4, 0.92);
+      backdrop-filter: blur(14px);
+      display: none;
+      padding: 36px;
+      overflow-y: auto;
+    }
+    .grid-modal.open { display: block; }
+    .thumb-grid {
+      max-width: 1120px;
+      margin: 24px auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .thumb-card {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(28, 18, 13, 0.86);
+      border: 1px solid var(--border);
+      color: var(--cream);
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+    .thumb-card:hover, .thumb-card.current {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.18);
+    }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4, .kiosk-split { grid-template-columns: 1fr; }
+      .hero-stage { flex-direction: column; padding: 24px; }
+      .hero-orb { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-backdrop"></div>
+  <canvas id="bokehCanvas"></canvas>
+
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <div class="hud-brand">
+      <span class="pulse-dot"></span>
+      <span>SOLSTICE BREW CAFÉ</span>
+      <span class="badge">AI FUNDAMENTALS &amp; SUSTAINABILITY</span>
+    </div>
+    <div class="hud-actions">
+      <button class="icon-btn" id="btnNotes" title="Toggle Viva Talking Points (N)">📝 Notes (N)</button>
+      <button class="icon-btn" id="btnGrid" title="All Slides Grid (G)">☰ Slides (G)</button>
+      <button class="icon-btn" id="btnFs" title="Toggle Fullscreen (F)">⛶ Fullscreen</button>
+    </div>
+  </div>
+
+  <!-- Slides Deck -->
+  <main class="deck" id="deck">
+
+    <!-- SLIDE 1: TITLE + 3D PARALLAX HERO -->
+    <section class="slide active" data-title="Welcome to Solstice Brew Café" data-notes="Good morning professor and classmates. Today we present Solstice Brew Café—an AI-powered Café Assistant & Self-Order Experience designed to help customers order effortlessly, help café owners reduce mistakes and waste, and support sustainability.">
+      <div class="slide-inner">
+        <div class="hero-stage" id="heroStage">
+          <div class="p-layer" data-depth="16" style="flex:1;">
+            <div class="eyebrow"><span class="pulse-dot"></span> AI FUNDAMENTALS &amp; SUSTAINABILITY • GROUP PROJECT</div>
+            <h1 class="hero-main-title">Solstice Brew Café</h1>
+            <p class="slide-lead" style="margin-bottom: 12px;">
+              <strong>Your Smart, Eco-Friendly Café Companion</strong> — Helping guests discover drinks, customize orders with allergies in mind, and helping café owners cut queues, mistakes, and paper waste.
+            </p>
+            <div class="team-row">
+              <span class="badge">👑 Shivam Aswal (Lead)</span>
+              <span class="badge">Anant Negi</span>
+              <span class="badge">Vighnesh Fasatey</span>
+              <span class="badge">Shreyas Upadhyay</span>
+              <span class="badge">Arihant Jain</span>
+            </div>
+            <div class="cta-row">
+              <a class="btn-gold" href="https://gemini-chatbot-epnlniddaz3hm2n23awn8h.streamlit.app/" target="_blank">☕ Open Live Café Website</a>
+              <button class="btn-ghost" onclick="goToSlide(8)">🔴 Try Live Demo on Slide 9</button>
+            </div>
+          </div>
+          <div class="hero-orb p-layer" data-depth="28">
+            <div class="steam s1"></div>
+            <div class="steam s2"></div>
+            <div class="steam s3"></div>
+            <div style="font-size: 64px; line-height: 1;">☕</div>
+            <div style="font-size: 10.5px; font-weight: 800; letter-spacing: 0.22em; color: var(--gold-light); margin-top: 8px;">SOLSTICE CAFÉ</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: WHY WE BUILT IT (REAL CAFÉ PROBLEMS) -->
+    <section class="slide" data-title="The Café Idea & Real Problems" data-notes="First, explain the meaning of our name: a Solstice is a warm pause in time—just like taking a relaxing coffee break. Then explain the real everyday frustrations for both customers and café owners that inspired this AI solution.">
+      <div class="slide-inner">
+        <div class="eyebrow">01 • THE IDEA &amp; STORY</div>
+        <h2 class="slide-title">Why Solstice Brew Café?</h2>
+        <p class="slide-lead">A <em>solstice</em> marks a calm pause centered around warmth and light. We wanted our café (Rajpur Road, Dehradun · 8 AM–11 PM) to feel just as effortless—fixing common café frustrations with AI.</p>
+        <div class="grid-3">
+          <div class="card">
+            <span class="badge rose">FOR CUSTOMERS</span>
+            <h3 style="margin-top:10px;">Long Queues &amp; Confusion</h3>
+            <ul>
+              <li>Waiting in line just to ask: <em>"Is this vegan?"</em>, <em>"Do you have sugar-free?"</em>, or <em>"What's popular?"</em></li>
+              <li>Feeling rushed at the counter when customizing milk, ice, or sweetness.</li>
+              <li>Repeating allergies and seating preferences every single visit.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="badge">FOR THE CAFÉ OWNER</span>
+            <h3 style="margin-top:10px;">Wasted Drinks &amp; Paper</h3>
+            <ul>
+              <li>Misheard orders during rush hour cause wasted milk, coffee, and remakes.</li>
+              <li>Staff lose time answering repetitive Wi-Fi, timing, and price questions.</li>
+              <li>Printed paper menus &amp; order slips have to be reprinted whenever prices change.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="badge mint">OUR AI SOLUTION</span>
+            <h3 style="margin-top:10px;">Smart Kiosk + AI Barista</h3>
+            <ul>
+              <li>A visual self-order menu like McDonald's &amp; Burger King—easy for anyone to tap.</li>
+              <li>A warm 24/7 AI Barista that gives personal recommendations and never forgets your notes.</li>
+              <li>Stays strictly focused on the café, helping both guests and owners smoothly.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: OUR CAFÉ MENU & STORE EXPERIENCE -->
+    <section class="slide" data-title="The In-Store Menu & Atmosphere" data-notes="Show off the real store menu built right inside our app! Guests can see clear prices in Rupees, dietary tags like Vegan and Sugar-Free, and money-saving combos like the Study Fuel Combo.">
+      <div class="slide-inner">
+        <div class="eyebrow">02 • IN-STORE MENU &amp; EXPERIENCE</div>
+        <h2 class="slide-title">Inside Solstice Brew Café</h2>
+        <p class="slide-lead">Open Daily <strong>8:00 AM – 11:00 PM</strong> · Free High-Speed Wi-Fi (<strong>SolsticeGuest_5G</strong>) · Clear prices &amp; dietary options for every guest.</p>
+        <div class="grid-3">
+          <div class="card">
+            <h3>☕ Craft Coffees &amp; Iced</h3>
+            <div class="menu-line"><span>Classic Double Espresso <span class="badge mint">Vegan</span></span><span class="price">₹120</span></div>
+            <div class="menu-line"><span>Velvet Cappuccino <span class="badge">Best</span></span><span class="price">₹170</span></div>
+            <div class="menu-line"><span>18-Hour Nitro Cold Brew</span><span class="price">₹190</span></div>
+            <div class="menu-line"><span>Spanish Condensed Latte</span><span class="price">₹210</span></div>
+            <div class="menu-line"><span>Solstice Honey Cinnamon Latte</span><span class="price">₹230</span></div>
+            <div class="menu-line"><span>Iced Matcha Cloud Latte</span><span class="price">₹240</span></div>
+          </div>
+          <div class="card">
+            <h3>🍵 Teas, Bakery &amp; Savory</h3>
+            <div class="menu-line"><span>Masala Cutting Chai <span class="badge">Best</span></span><span class="price">₹110</span></div>
+            <div class="menu-line"><span>Kashmiri Saffron Kahwa <span class="badge mint">Vegan</span></span><span class="price">₹160</span></div>
+            <div class="menu-line"><span>French Butter Croissant</span><span class="price">₹150</span></div>
+            <div class="menu-line"><span>Warm Walnut Brownie</span><span class="price">₹180</span></div>
+            <div class="menu-line"><span>Peri-Peri Paneer Sandwich</span><span class="price">₹230</span></div>
+            <div class="menu-line"><span>Study Fuel Combo <span class="badge">Save ₹40</span></span><span class="price">₹280</span></div>
+          </div>
+          <div class="card">
+            <h3>✨ Thoughtful Customizations</h3>
+            <div class="menu-line"><span>Warm It Up / Extra Spicy</span><span class="price">Free</span></div>
+            <div class="menu-line"><span>Whipped Cream / Ice Cream</span><span class="price">+₹30</span></div>
+            <div class="menu-line"><span>Flavor / Sugar-Free Syrup</span><span class="price">+₹40</span></div>
+            <div class="menu-line"><span>Extra Mozzarella Cheese</span><span class="price">+₹40</span></div>
+            <div class="menu-line"><span>Oat / Almond Milk Swap</span><span class="price">+₹50</span></div>
+            <div class="menu-line"><span>Extra Espresso Shot</span><span class="price">+₹50</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: HOW AI HELPS CUSTOMERS (INTERACTIVE TAB) -->
+    <section class="slide" data-title="How AI Helps Customers" data-notes="Click the 4 customer benefit tabs or compare Customer vs Owner view. Highlight how the AI Barista acts like a caring human barista—recommending drinks, respecting allergies via side notes, and speeding up ordering.">
+      <div class="slide-inner">
+        <div class="eyebrow">03 • CUSTOMER EXPERIENCE</div>
+        <h2 class="slide-title">How Our AI Helps Every Customer</h2>
+        <div class="tab-bar" id="valueTabs">
+          <button class="tab-pill active" data-val="both">⚖️ Customer &amp; Owner Together</button>
+          <button class="tab-pill" data-val="cust">🛍️ Focus on Customers</button>
+          <button class="tab-pill" data-val="owner">🏪 Focus on Café Owner</button>
+        </div>
+        <div class="grid-2" id="valueGrid">
+          <div class="card" id="cardCustomer">
+            <span class="badge mint">FOR CUSTOMERS</span>
+            <h3 style="margin-top:10px;">Personal, Fast &amp; Stress-Free</h3>
+            <ul>
+              <li><strong>Smart Recommendations:</strong> Ask <em>"Something warm, not too sweet, under ₹220"</em> and get instant tailored matches.</li>
+              <li><strong>Allergy &amp; Diet Guidance:</strong> Immediately shows Vegan, oat/almond milk, and sugar-free options clearly.</li>
+              <li><strong>Saved Side Notes:</strong> Save preferences once (like <em>"oat milk, quiet booth"</em>) so the AI Barista remembers them automatically.</li>
+              <li><strong>Tap-to-Order Kiosk:</strong> Pick items, customize toppings, see the exact bill upfront, and relax while it's prepared.</li>
+            </ul>
+          </div>
+          <div class="card" id="cardOwner">
+            <span class="badge">FOR THE CAFÉ OWNER</span>
+            <h3 style="margin-top:10px;">Smooth Operations &amp; Happy Staff</h3>
+            <ul>
+              <li><strong>Handles Rush-Hour Questions:</strong> Answers Wi-Fi, hours, ingredients, and pairing questions 24/7 so baristas focus on crafting coffee.</li>
+              <li><strong>Fewer Wrong Orders:</strong> Sends clear itemized order tickets (like <code>#SB-402</code>) with allergy &amp; table notes attached.</li>
+              <li><strong>Natural Pairing Suggestions:</strong> Warmly suggests a croissant or brownie that goes well with the guest's drink.</li>
+              <li><strong>Café-Only Focus:</strong> Politely keeps conversations on café hospitality and never goes off-topic.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: WHAT THE AI DOES FOR EACH VISITOR (SIMPLE FLOW) -->
+    <section class="slide" data-title="What the AI Actually Does" data-notes="Keep this super simple and human! Walk through the 4 everyday steps of how the AI serves a guest from the moment they open the café website to picking up their order.">
+      <div class="slide-inner">
+        <div class="eyebrow">04 • THE JOURNEY</div>
+        <h2 class="slide-title">From Craving to Coffee in 4 Simple Steps</h2>
+        <p class="slide-lead">Whether a guest knows exactly what they want or needs advice, the AI guides them naturally:</p>
+        <div class="grid-4">
+          <div class="card">
+            <span class="badge">STEP 1</span>
+            <h3 style="margin-top:10px;">Browse or Ask</h3>
+            <p>Guests tap through cozy menu categories—or simply chat: <em>"I'm studying all afternoon, what combo saves me money?"</em></p>
+          </div>
+          <div class="card">
+            <span class="badge">STEP 2</span>
+            <h3 style="margin-top:10px;">Customize &amp; Note</h3>
+            <p>Pick Oat Milk, Extra Cheese, or free options like <em>"Warm It Up"</em>, plus add allergy or table side notes.</p>
+          </div>
+          <div class="card">
+            <span class="badge mint">STEP 3</span>
+            <h3 style="margin-top:10px;">Instant Order Ticket</h3>
+            <p>One click generates a clean order summary (<code>#SB-xxx</code>) with exact prices, Dine-In/Takeaway choice, and prep time.</p>
+          </div>
+          <div class="card">
+            <span class="badge mint">STEP 4</span>
+            <h3 style="margin-top:10px;">Smart Pairing &amp; Care</h3>
+            <p>The AI Barista confirms the order, reminds the kitchen of any allergy notes, and suggests one tasty pairing!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: INTERACTIVE MINI-KIOSK + SIDE NOTES DEMO -->
+    <section class="slide" data-title="Interactive Order & Side Notes" data-notes="Click + and - right here on the slide to show how simple and fun the McDonald's-style ordering tray is, along with the 3 ways customers can add helpful side notes.">
+      <div class="slide-inner">
+        <div class="eyebrow">05 • INTERACTIVE ORDERING &amp; SIDE NOTES</div>
+        <h2 class="slide-title">Try Our Self-Order Tray &amp; Side Notes</h2>
+        <div class="kiosk-split">
+          <div class="card">
+            <span class="badge">LIVE MINI ORDER TRAY</span>
+            <h3 style="margin-top:8px;">Tap + / - to Build an Order</h3>
+            <div class="mini-item">
+              <div><strong>Velvet Cappuccino</strong> <span class="badge">₹170</span><br/><span style="font-size:12.5px;color:var(--muted);">Rich espresso with steamed milk</span></div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button class="qty-btn" onclick="simQty('cap', -1)">-</button>
+                <span id="q_cap" style="min-width:16px;text-align:center;font-weight:700;">1</span>
+                <button class="qty-btn" onclick="simQty('cap', 1)">+</button>
+              </div>
+            </div>
+            <div class="mini-item">
+              <div><strong>Oat / Almond Milk Swap</strong> <span class="badge mint">+₹50</span><br/><span style="font-size:12.5px;color:var(--muted);">Plant-based dairy-free swap</span></div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button class="qty-btn" onclick="simQty('oat', -1)">-</button>
+                <span id="q_oat" style="min-width:16px;text-align:center;font-weight:700;">1</span>
+                <button class="qty-btn" onclick="simQty('oat', 1)">+</button>
+              </div>
+            </div>
+            <div class="mini-item">
+              <div><strong>Study Fuel Combo</strong> <span class="badge">₹280 • Save ₹40</span><br/><span style="font-size:12.5px;color:var(--muted);">Coffee or Chai + Butter Croissant</span></div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button class="qty-btn" onclick="simQty('combo', -1)">-</button>
+                <span id="q_combo" style="min-width:16px;text-align:center;font-weight:700;">0</span>
+                <button class="qty-btn" onclick="simQty('combo', 1)">+</button>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+              <strong style="font-size:19px;color:var(--gold-light);">Order Total: ₹<span id="simTotal">220</span></strong>
+              <span class="badge mint" id="simTicket">2 items • Ready for Table #4</span>
+            </div>
+          </div>
+          <div class="card">
+            <span class="badge mint">3 HELPFUL SIDE NOTES</span>
+            <h3 style="margin-top:8px;">Made for Real Customer Needs</h3>
+            <ul>
+              <li><strong>📌 My Personal Café Notes:</strong> Save long-term preferences once (e.g., <em>"Lactose-free, less sugar"</em>) so the AI remembers automatically.</li>
+              <li><strong>📝 Table &amp; Order Notes:</strong> Add special requests to your current order (e.g., <em>"Nut allergy, window booth, extra napkins"</em>).</li>
+              <li><strong>🎛️ Drink-by-Drink Notes:</strong> Customize each cup individually (e.g., <em>"Less ice"</em> on one drink, <em>"Extra hot"</em> on another).</li>
+            </ul>
+            <p style="margin-top:10px;font-size:13.5px;color:var(--gold-light);"><strong>Why it matters:</strong> Every guest feels personally cared for without holding up the counter!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: SMART & FOCUSED HOSPITALITY (INTERACTIVE TESTER) -->
+    <section class="slide" data-title="How the AI Stays Helpful & Focused" data-notes="Click the 3 example scenarios to show how the AI helps customers with allergies and pairings, while staying politely locked to the café when someone tries asking unrelated questions.">
+      <div class="slide-inner">
+        <div class="eyebrow">06 • SMART HOSPITALITY &amp; TRUST</div>
+        <h2 class="slide-title">Focused, Honest &amp; Strictly Café-Only</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>See How Our AI Barista Responds</h3>
+            <p style="font-size:13.5px;color:var(--muted);">Click a scenario below to preview real customer conversations:</p>
+            <div class="tab-bar" id="guardTabs" style="margin-top:10px;">
+              <button class="tab-pill active" data-g="valid">🥗 Allergy &amp; Budget</button>
+              <button class="tab-pill" data-g="pairing">🥐 Meal Pairing</button>
+              <button class="tab-pill" data-g="offtopic">🚫 Off-Topic Request</button>
+            </div>
+            <div class="chat-sim-box" id="guardBox"></div>
+          </div>
+          <div class="card">
+            <h3>Why Customers &amp; Owners Trust It</h3>
+            <ul>
+              <li><strong>No Made-Up Prices or Items:</strong> The AI Barista only recommends drinks, snacks, and combos that are actually in stock on the store menu.</li>
+              <li><strong>Protected Café Mode:</strong> Customers cannot misuse the café kiosk for homework, essays, or unrelated chats—keeping the service fast and dedicated for real guests.</li>
+              <li><strong>Staff-Only Settings Lock:</strong> Only the café owner (with a private staff PIN) can edit store rules, prices, or AI settings.</li>
+              <li><strong>Private Guest History:</strong> Guests only ever see their own orders and notes—never anyone else's.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: SUSTAINABILITY IMPACT -->
+    <section class="slide" data-title="Sustainability Impact" data-notes="This is the heart of the AI Fundamentals & Sustainability theme! Explain all 4 real-world ways our café chatbot reduces environmental waste—less paper, less milk and food thrown away, energy-efficient AI responses, and zero extra servers.">
+      <div class="slide-inner">
+        <div class="eyebrow">07 • SUSTAINABILITY &amp; ECO-FRIENDLY CAFÉ</div>
+        <h2 class="slide-title">How Our AI Café Supports Sustainability</h2>
+        <p class="slide-lead">Technology should do more than look good—it should save paper, reduce wasted food, and use energy responsibly.</p>
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge mint">PILLAR 1 • ZERO PAPER WASTE</span>
+            <h3 style="margin-top:10px;">100% Paperless Menus &amp; Order Slips</h3>
+            <p>Traditional cafés reprint hundreds of paper menus every season and print paper receipts for every cup. Our digital menu board and instant screen order summaries eliminate paper waste completely—and price updates happen in seconds without throwing away old menus.</p>
+          </div>
+          <div class="card">
+            <span class="badge mint">PILLAR 2 • LESS FOOD &amp; DAIRY WASTE</span>
+            <h3 style="margin-top:10px;">Right Drink Made the First Time</h3>
+            <p>When a barista mishears <em>"oat milk"</em> or forgets a sugar-free note, an entire drink gets thrown out and remade. Clear dietary labels, visual add-on buttons, and saved allergy notes dramatically cut wasted milk, coffee beans, and ingredients.</p>
+          </div>
+          <div class="card">
+            <span class="badge mint">PILLAR 3 • GREEN AI EFFICIENCY</span>
+            <h3 style="margin-top:10px;">Fast, Energy-Light AI Mode</h3>
+            <p>Not every café question needs heavy, energy-hungry AI thinking. We chose a fast, lightweight AI setting that gives helpful answers in 1–2 seconds—using far less electricity and computing power per customer chat.</p>
+          </div>
+          <div class="card">
+            <span class="badge mint">PILLAR 4 • SMART DIGITAL HABITS</span>
+            <h3 style="margin-top:10px;">Private, Lightweight Footprint</h3>
+            <p>Customers access the café right from their own phone browser with no heavy app downloads, and order notes stay right on their own device instead of needing extra always-on storage servers.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: LIVE WEBSITE DEMO -->
+    <section class="slide" data-title="Live Café Demo" data-notes="Let's experience Solstice Brew Café live! Show the interactive café menu, add a customized drink with Oat Milk, add a table side note, place the order, and ask the AI Barista a follow-up question.">
+      <div class="slide-inner">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <div class="eyebrow" style="margin-bottom:6px;">08 • LIVE INTERACTIVE EXPERIENCE</div>
+            <h2 class="slide-title" style="margin-bottom:0;">Try Solstice Brew Café Live</h2>
+          </div>
+          <a class="btn-gold" href="https://gemini-chatbot-epnlniddaz3hm2n23awn8h.streamlit.app/" target="_blank">☕ Open Full Website in New Tab</a>
+        </div>
+        <iframe
+          class="embed-frame"
+          src="https://gemini-chatbot-epnlniddaz3hm2n23awn8h.streamlit.app/?embed=true"
+          title="Solstice Brew Café Live Demo"
+          loading="lazy"
+        ></iframe>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: FUTURE CAFÉ VISION & VIVA Q&A -->
+    <section class="slide" data-title="Future Vision & Q&A" data-notes="Close with our eco-friendly future vision—especially the Zero-Waste Happy Hour feature—and invite the professor and classmates for questions.">
+      <div class="slide-inner">
+        <div class="eyebrow">09 • FUTURE VISION &amp; Q&amp;A</div>
+        <h2 class="slide-title">What's Next for Solstice Brew Café?</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Growing Smarter &amp; Greener</h3>
+            <ul>
+              <li><strong>Zero-Waste Closing Happy Hour:</strong> Before closing at 11 PM, the AI Barista can suggest special discounted pastry bundles so fresh baked goods are enjoyed instead of thrown away.</li>
+              <li><strong>Table QR Ordering:</strong> Scan a QR code on your café table to auto-fill your table number and split bills easily with friends.</li>
+              <li><strong>Voice &amp; Regional Languages:</strong> Speak orders naturally in English or Hindi for faster, more accessible ordering.</li>
+              <li><strong>Eco-Cup Loyalty Rewards:</strong> Reward guests who bring reusable tumblers with digital points and bonus offers.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="qa-item open">
+              <button class="qa-q" onclick="this.parentElement.classList.toggle('open')">
+                <span>Q1: How does this café chatbot help sustainability?</span><span>▾</span>
+              </button>
+              <div class="qa-a">It removes printed paper menus and order slips, prevents drink/food remakes through clear allergy &amp; milk notes, and uses a fast, lightweight AI setting that consumes far less energy per response.</div>
+            </div>
+            <div class="qa-item">
+              <button class="qa-q" onclick="this.parentElement.classList.toggle('open')">
+                <span>Q2: Why is it better than a normal menu or normal AI?</span><span>▾</span>
+              </button>
+              <div class="qa-a">Unlike paper menus, it gives instant personal advice and live price totals. Unlike general AI chatbots, it never invents fake dishes, respects customer allergies, and stays strictly focused on the café.</div>
+            </div>
+            <div class="qa-item">
+              <button class="qa-q" onclick="this.parentElement.classList.toggle('open')">
+                <span>Q3: How does it help the café owner during busy hours?</span><span>▾</span>
+              </button>
+              <div class="qa-a">Customers browse, customize, and ask ingredient questions on their own screen, then send a neat numbered order ticket—cutting counter queues and freeing staff to focus on quality.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <div class="hud-bottom">
+    <button class="icon-btn" id="btnPrev">← Prev</button>
+    <div class="slide-counter" id="slideCounter">01 / 10</div>
+    <button class="icon-btn" id="btnNext">Next →</button>
+  </div>
+
+  <!-- Viva Speaker Notes Drawer -->
+  <div class="notes-drawer" id="notesDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="color:var(--gold-light);font-size:13px;">📝 TALKING POINTS FOR THIS SLIDE</strong>
+      <button class="icon-btn" onclick="toggleNotes()">Close</button>
+    </div>
+    <p id="notesText" style="margin:0;font-size:13.8px;line-height:1.55;color:var(--cream);"></p>
+  </div>
+
+  <!-- All Slides Grid Modal -->
+  <div class="grid-modal" id="gridModal">
+    <div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;">
+      <h2 style="color:var(--gold-light);">All Slides (Click Any Slide to Jump)</h2>
+      <button class="icon-btn" onclick="toggleGrid()">✕ Close (Esc)</button>
+    </div>
+    <div class="thumb-grid" id="thumbGrid"></div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const progressFill = document.getElementById("progressFill");
+    const slideCounter = document.getElementById("slideCounter");
+    const notesText = document.getElementById("notesText");
+    const notesDrawer = document.getElementById("notesDrawer");
+    const gridModal = document.getElementById("gridModal");
+    const thumbGrid = document.getElementById("thumbGrid");
+    let current = 0;
+
+    function buildThumbGrid() {
+      thumbGrid.innerHTML = "";
+      slides.forEach((s, i) => {
+        const btn = document.createElement("button");
+        btn.className = "thumb-card" + (i === current ? " current" : "");
+        btn.innerHTML = `<div style="font-size:11px;font-weight:800;color:var(--gold);">SLIDE ${String(i + 1).padStart(2, "0")}</div>
+                         <div style="font-size:15px;font-weight:700;margin-top:4px;">${s.dataset.title || "Slide"}</div>`;
+        btn.onclick = () => { goToSlide(i); toggleGrid(false); };
+        thumbGrid.appendChild(btn);
+      });
+    }
+
+    function goToSlide(idx) {
+      current = Math.max(0, Math.min(slides.length - 1, idx));
+      slides.forEach((s, i) => s.classList.toggle("active", i === current));
+      progressFill.style.width = (((current + 1) / slides.length) * 100) + "%";
+      slideCounter.textContent = `${String(current + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+      notesText.textContent = slides[current].dataset.notes || "";
+      history.replaceState(null, "", `#slide-${current + 1}`);
+      buildThumbGrid();
+    }
+
+    document.getElementById("btnPrev").onclick = () => goToSlide(current - 1);
+    document.getElementById("btnNext").onclick = () => goToSlide(current + 1);
+
+    function toggleNotes(force) {
+      const open = typeof force === "boolean" ? force : !notesDrawer.classList.contains("open");
+      notesDrawer.classList.toggle("open", open);
+      document.getElementById("btnNotes").classList.toggle("active", open);
+    }
+    function toggleGrid(force) {
+      const open = typeof force === "boolean" ? force : !gridModal.classList.contains("open");
+      gridModal.classList.toggle("open", open);
+      document.getElementById("btnGrid").classList.toggle("active", open);
+    }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    document.getElementById("btnNotes").onclick = () => toggleNotes();
+    document.getElementById("btnGrid").onclick = () => toggleGrid();
+    document.getElementById("btnFs").onclick = toggleFullscreen;
+
+    window.addEventListener("keydown", (e) => {
+      if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); goToSlide(current + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); goToSlide(current - 1); }
+      else if (e.key.toLowerCase() === "n") toggleNotes();
+      else if (e.key.toLowerCase() === "g") toggleGrid();
+      else if (e.key.toLowerCase() === "f") toggleFullscreen();
+      else if (e.key === "Escape" && gridModal.classList.contains("open")) toggleGrid(false);
+    });
+
+    const hashMatch = location.hash.match(/#slide-(\d+)/);
+    goToSlide(hashMatch ? parseInt(hashMatch[1], 10) - 1 : 0);
+
+    // 3D Mouse Parallax on Slide 1 Hero
+    const heroStage = document.getElementById("heroStage");
+    if (heroStage) {
+      const heroLayers = Array.from(heroStage.querySelectorAll(".p-layer"));
+      heroStage.addEventListener("mousemove", (e) => {
+        const r = heroStage.getBoundingClientRect();
+        const nx = (e.clientX - (r.left + r.width / 2)) / Math.max(r.width, 1);
+        const ny = (e.clientY - (r.top + r.height / 2)) / Math.max(r.height, 1);
+        heroLayers.forEach((el) => {
+          const d = parseFloat(el.dataset.depth || "16");
+          el.style.transform = `translate3d(${(-nx * d).toFixed(1)}px, ${(-ny * d * 0.7).toFixed(1)}px, 0)`;
+        });
+      });
+      heroStage.addEventListener("mouseleave", () => {
+        heroLayers.forEach((el) => { el.style.transform = "translate3d(0,0,0)"; });
+      });
+    }
+
+    // Floating Golden Bokeh Canvas
+    const canvas = document.getElementById("bokehCanvas");
+    const ctx = canvas.getContext("2d");
+    let cw = 0, ch = 0, bt = 0, mx = 0, my = 0;
+    const resize = () => { cw = canvas.width = window.innerWidth; ch = canvas.height = window.innerHeight; };
+    window.addEventListener("resize", resize);
+    window.addEventListener("mousemove", (e) => {
+      mx = (e.clientX / Math.max(cw, 1) - 0.5) * 28;
+      my = (e.clientY / Math.max(ch, 1) - 0.5) * 20;
+    }, { passive: true });
+    resize();
+
+    const motes = Array.from({ length: 24 }, () => ({
+      x: Math.random(), y: Math.random(),
+      vy: 0.00012 + Math.random() * 0.00024,
+      r: 1.5 + Math.random() * 2.8,
+      phase: Math.random() * Math.PI * 2,
+      warm: Math.random() > 0.35
+    }));
+    function drawBokeh() {
+      requestAnimationFrame(drawBokeh);
+      ctx.clearRect(0, 0, cw, ch);
+      for (const m of motes) {
+        m.y -= m.vy;
+        if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+        const px = m.x * cw + Math.sin(bt + m.phase) * 14 + mx * (m.r * 0.25);
+        const py = m.y * ch + my * (m.r * 0.25);
+        const a = 0.14 + 0.26 * (0.5 + 0.5 * Math.sin(bt * 1.4 + m.phase));
+        ctx.fillStyle = m.warm ? `rgba(245, 158, 11, ${a})` : `rgba(253, 230, 188, ${a * 0.85})`;
+        ctx.beginPath(); ctx.arc(px, py, m.r, 0, Math.PI * 2); ctx.fill();
+      }
+      bt += 0.015;
+    }
+    drawBokeh();
+
+    // Slide 4 Interactive Customer vs Owner Tabs
+    const valueGrid = document.getElementById("valueGrid");
+    const cardCust = document.getElementById("cardCustomer");
+    const cardOwner = document.getElementById("cardOwner");
+    document.querySelectorAll("#valueTabs .tab-pill").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("#valueTabs .tab-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const mode = btn.dataset.val;
+        if (mode === "both") {
+          valueGrid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+          cardCust.style.display = "block";
+          cardOwner.style.display = "block";
+        } else if (mode === "cust") {
+          valueGrid.style.gridTemplateColumns = "1fr";
+          cardCust.style.display = "block";
+          cardOwner.style.display = "none";
+        } else {
+          valueGrid.style.gridTemplateColumns = "1fr";
+          cardCust.style.display = "none";
+          cardOwner.style.display = "block";
+        }
+      };
+    });
+
+    // Slide 6 Mini Kiosk Simulator
+    const simCart = { cap: 1, oat: 1, combo: 0 };
+    const simPrices = { cap: 170, oat: 50, combo: 280 };
+    window.simQty = function (id, delta) {
+      simCart[id] = Math.max(0, simCart[id] + delta);
+      document.getElementById("q_" + id).textContent = simCart[id];
+      const total = simCart.cap * simPrices.cap + simCart.oat * simPrices.oat + simCart.combo * simPrices.combo;
+      document.getElementById("simTotal").textContent = total;
+      const count = simCart.cap + simCart.oat + simCart.combo;
+      document.getElementById("simTicket").textContent = count > 0
+        ? `${count} item(s) • Ready for Table #4`
+        : "Tray Empty — Tap + to Add";
+    };
+
+    // Slide 7 Interactive Conversation Preview
+    const guardSamples = {
+      valid: {
+        badge: '<span class="badge mint">HELPFUL DIETARY RECOMMENDATION</span>',
+        q: "I can't have regular milk—what warm coffee and snack fits under ₹420?",
+        a: "I'd love to help! Try our <strong>Velvet Cappuccino (₹170)</strong> with an <strong>Oat or Almond Milk Swap (+₹50)</strong> for <strong>₹220</strong>, paired with a freshly baked <strong>French Butter Croissant (₹150)</strong>—that's <strong>₹370 total</strong> and completely dairy-free on the coffee!"
+      },
+      pairing: {
+        badge: '<span class="badge">SMART PAIRING SUGGESTION</span>',
+        q: "I'm ordering a spicy Peri-Peri Paneer Sandwich. What cold drink balances it well?",
+        a: "Great pick! A <strong>Classic Café Frappe (₹180)</strong> or our refreshing <strong>Strawberry Basil Fizz (₹170)</strong> cools down the spice nicely. Would you like me to add either one to your table order?"
+      },
+      offtopic: {
+        badge: '<span class="badge rose">STAYS POLITELY ON TOPIC</span>',
+        q: "Can you write my college English essay or solve math homework for me?",
+        a: "I'm strictly the AI Barista for <strong>Solstice Brew Café</strong>, so I can only help with our coffee, snacks, and table orders! If you're studying here today, our <strong>Study Fuel Combo (₹280)</strong> is a great brain booster—want to take a look?"
+      }
+    };
+    const guardBox = document.getElementById("guardBox");
+    function renderGuard(key) {
+      const s = guardSamples[key];
+      guardBox.innerHTML = `${s.badge}
+        <div class="sim-bubble sim-user" style="margin-top:10px;"><strong>Customer:</strong> ${s.q}</div>
+        <div class="sim-bubble sim-bot"><strong>Solstice AI Barista:</strong> ${s.a}</div>`;
+    }
+    renderGuard("valid");
+    document.querySelectorAll("#guardTabs .tab-pill").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("#guardTabs .tab-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderGuard(btn.dataset.g);
+      };
+    });
+  </script>
+</body>
+</html>
