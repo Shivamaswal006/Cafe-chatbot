@@ -7,7 +7,6 @@ Built with a **Python + Streamlit** core and custom **HTML, CSS & JavaScript** c
 [![Live App](https://img.shields.io/badge/Live_Demo-Launch_Café-D97706?style=for-the-badge&logo=streamlit&logoColor=white)](https://gemini-chatbot-epnlniddaz3hm2n23awn8h.streamlit.app/)
 [![Engine](https://img.shields.io/badge/AI-Google_Gemini_API-2563EB?style=for-the-badge&logo=googlegemini&logoColor=white)](#)
 [![Frontend](https://img.shields.io/badge/UI-Streamlit_%7C_HTML_CSS_JS-059669?style=for-the-badge&logo=python&logoColor=white)](#)
-[![Edge Tests](https://img.shields.io/badge/Edge_Tests-10%2F10_Passed-0D9488?style=for-the-badge)](#)
 
 <br/>
 
